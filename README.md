@@ -26,7 +26,7 @@ A companion to [Compound Crowns](https://github.com/miguelf-github/compound-crow
 | SPYM | S&P 500 | 35% |
 | SCHD | 100 US dividend stocks | 25% |
 | QQQM | Nasdaq 100 | 15% |
-| AVUV | US small cap value | 15% |
+| AVUV | US small cap value, for the Fama-French size and value factors | 15% |
 | ENFR | Energy infrastructure | 5% |
 | PLD + EQIX | Growth REITs, split equally | 5% |
 

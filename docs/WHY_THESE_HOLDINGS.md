@@ -16,13 +16,27 @@ Written December 2026. These are the owner's decisions and reasons, not advice. 
 | **SPYM** (35%) | Core | The S&P 500 at one of the lowest fees available. Large, established US companies, most of which sell worldwide. | A like-for-like fund is clearly cheaper |
 | **SCHD** (25%) | Dividends and value | 100 US companies screened for dividend history and financial strength. Owns very different companies from QQQM, so it often leads when tech lags. | Its index rules change |
 | **QQQM** (15%) | Tech and growth tilt | The Nasdaq 100 at a lower fee than QQQ. | Its index rules or fee change |
-| **AVUV** (15%) | Small cap value | Small, cheap companies, with a screen for profitability that a plain small cap index lacks. Small value has beaten the market over long periods, but not reliably. | It drops the profitability screen, or its fee rises |
+| **AVUV** (15%) | Small cap value | Captures the size and value factors of the Fama-French Three-Factor Model (see below). Screens for profitability, which a plain small cap index lacks. | It drops the profitability screen, or its fee rises |
 | **ENFR** (5%) | Energy infrastructure | Pipelines and similar businesses paid largely for volume. Limits partnerships (MLPs) to about 25%, so it is built to avoid a K-1 tax form. | It starts issuing K-1s |
 | **PLD + EQIX** (5%) | Growth real estate | See below. | A quarterly review fails |
 
 **SPYM and QQQM overlap on purpose.** They share their largest companies. QQQM is there to lean further into tech, so it stays the smaller of the two.
 
 **ENFR and the REITs are the smallest** because they are the narrowest bets, and their income is taxed less favorably or less simply than ordinary stock dividends.
+
+## AVUV and the Three-Factor Model
+
+Eugene Fama and Kenneth French found that three factors explain most of the difference in returns between diversified stock portfolios:
+
+| Factor | Idea | Covered by |
+|---|---|---|
+| Market | Stocks have returned more than cash | Every fund here, mainly SPYM |
+| Size | Small companies have returned more than large ones | AVUV |
+| Value | Cheap companies have returned more than expensive ones | AVUV, and partly SCHD |
+
+SPYM and QQQM are large companies and lean toward growth, so without AVUV the portfolio would have almost no size exposure and little value. AVUV also screens for profitability, a factor Fama and French added in their later five-factor model.
+
+These are long-run averages, not promises. Small value has trailed large growth for a decade or more at a time, and at 15% of the portfolio this is a tilt, not a full factor strategy.
 
 ## Why two REITs instead of a REIT fund
 
