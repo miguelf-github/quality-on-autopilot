@@ -1,0 +1,32 @@
+{
+  "live": false,
+  "targets": {
+    "SPYM": 0.35,
+    "QQQM": 0.15,
+    "SCHD": 0.25,
+    "AVUV": 0.15,
+    "ENFR": 0.05
+  },
+  "reits": {
+    "target": 0.05,
+    "max_each": 0.05,
+    "review_max_age_days": 100,
+    "stocks": {
+      "PLD": {"reviewed": null, "cash_flow_growing": null, "dividend_covered": null, "debt_ok": null},
+      "EQIX": {"reviewed": null, "cash_flow_growing": null, "dividend_covered": null, "debt_ok": null}
+    }
+  },
+  "valuations": {
+    "SPYM": {"pe": 16.6, "normal_pe": 19.1, "as_of": "2026-12-11", "source": "S&P 500 forward, 10-yr avg (FactSet via Gotrade)"},
+    "QQQM": {"pe": 16.75, "normal_pe": 24, "as_of": "2026-11-20", "source": "Nasdaq-100 forward, 10-yr avg (Nasdaq via Admirals)"},
+    "SCHD": null,
+    "AVUV": null,
+    "ENFR": null,
+    "PLD": {"yield": 3.32, "normal_yield": 3.00, "as_of": "2026-12-09", "source": "5-yr avg (tgmcharts, date approximate)"},
+    "EQIX": {"yield": 1.97, "normal_yield": 2.00, "as_of": "2026-12-09", "source": "5-yr avg (tgmcharts, date approximate)"}
+  },
+  "valuation_max_age_days": 45,
+  "max_tilt": 0.2,
+  "max_per_run": 500,
+  "cash_buffer": 5
+}
