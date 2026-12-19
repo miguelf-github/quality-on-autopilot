@@ -197,11 +197,46 @@ class Tests(unittest.TestCase):
             self.assertEqual((v["SCHD"]["yield"], v["SCHD"]["normal_yield"]), (3.02, 3.28))
             self.assertEqual(v["SPYM"]["pe"], 16.6)
 
+    def test_drip_defaults_on_and_can_be_turned_off(self):
+        example = json.loads((REPO / "config.example.json").read_text(encoding="utf-8"))
+        self.assertIs(example["drip"], True)
+        for broker, answers, saved, expected in (
+                ("robinhood", ["", ""], True, "switch it On"),
+                ("robinhood", ["maybe", "off", ""], False, "Switch it Off"),
+                ("alpaca", ["", ""], True, "turn DRIP on"),
+                ("alpaca", ["off", ""], False, "make sure DRIP is off")):
+            with mock.patch.object(bot, "load_env", return_value={"BROKER": broker}), \
+                    mock.patch.object(bot, "load_config", return_value=dict(example)), \
+                    mock.patch.object(wizard, "save_config") as save, \
+                    mock.patch("builtins.input", side_effect=answers), \
+                    mock.patch("builtins.print") as shown:
+                wizard.step_drip()
+            self.assertIs(save.call_args.args[0]["drip"], saved)
+            self.assertIn(expected, " ".join(str(c.args[0]) for c in shown.call_args_list))
+
+    def test_plan_shows_drip_setting(self):
+        for cfg, expected in ((CFG, "DRIP on"), ({**CFG, "drip": False}, "DRIP off")):
+            lines = []
+            bot.run(cfg, FakeApi(), False, out=lines.append)
+            self.assertIn(expected, " ".join(lines))
+
     def test_orders_are_capped_buys_only(self):
         api = FakeApi(cash="100000")
         go(api)
         self.assertTrue(all(o["side"] == "buy" for o in api.sent))
         self.assertLessEqual(sum(float(o["notional"]) for o in api.sent), 500)
+
+    def test_no_limit_by_default_and_limit_is_explained(self):
+        example = json.loads((REPO / "config.example.json").read_text(encoding="utf-8"))
+        self.assertIsNone(example["max_per_run"])
+        self.assertEqual(bot.investable(2000, {**CFG, "max_per_run": None}), 1995)
+        self.assertEqual(bot.investable(-50, {**CFG, "max_per_run": None}), 0)
+        for cap, expected in ((None, False), (500, True)):
+            api, lines = FakeApi(cash="2000"), []
+            with mock.patch.object(bot, "log"):
+                bot.run({**CFG, "max_per_run": cap}, api, True, out=lines.append)
+            self.assertAlmostEqual(sum(float(o["notional"]) for o in api.sent), cap or 1995, delta=.05)
+            self.assertIs("$1,495.00 is waiting" in " ".join(lines), expected)
 
     def test_never_uses_margin(self):
         for cash in ("-50", "0", "5"):

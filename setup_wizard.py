@@ -96,8 +96,37 @@ def step_robinhood():
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / "examples" / "robinhood_holdings.example.csv", path)
     print(f"  Put your real share counts and CASH in {path}")
-    print("  The numbers there now are examples. Turn dividend reinvestment off in the Robinhood app.")
+    print("  The numbers there now are examples.")
     ask("Press Enter when it's saved")
+
+
+def step_drip():
+    cfg = bot.load_config()
+    robinhood = (bot.load_env(ROOT / ".env").get("BROKER") or "alpaca").lower() == "robinhood"
+    print("  on (default): each holding's dividends buy more of it, even if you never run the bot.")
+    print("  off (power users): dividends arrive as cash, and the bot sends them to what's light or")
+    print("  cheap. Only choose off if you'll run the bot regularly; otherwise the cash sits idle.")
+    while (choice := ask("DRIP", "on" if cfg.get("drip", True) else "off").lower()) not in ("on", "off"):
+        print("  Type on or off.")
+    cfg["drip"] = choice == "on"
+    save_config(cfg)
+    print("  This setting can't change your broker, so match it there:")
+    if not robinhood:
+        print("  Paper account: nothing to do, because it doesn't simulate dividends.")
+        if cfg["drip"]:
+            print("  Real account: turn DRIP on if it's offered. If not, dividends arrive as cash")
+            print("  and the bot invests them on its next run.")
+        else:
+            print("  Real account: make sure DRIP is off.")
+    else:
+        print("    1. Robinhood app: Account > Menu (3 bars) > Investing > Dividend Reinvestment")
+        if cfg["drip"]:
+            print("    2. Enable it, switch it On, and select each of this bot's holdings")
+            print("  Check the list again after your first purchases, in case new holdings aren't selected.")
+        else:
+            print("    2. Switch it Off, or unselect this bot's holdings")
+            print("  Include dividends in the CASH row before each run.")
+    ask("Press Enter when done")
 
 
 def show_weights(cfg):
@@ -128,11 +157,11 @@ def step_weights():
 
 def step_amount():
     cfg = bot.load_config()
-    print("  The most the bot may invest in one run. Larger deposits are spread over several runs.")
-    amount = ask_number("Limit per run in dollars", f"{cfg['max_per_run']:g}")
-    if amount:
-        cfg["max_per_run"] = amount
-        save_config(cfg)
+    print("  By default each run invests all the cash in the account except a small buffer")
+    print(f"  (${cfg['cash_buffer']:g}). Set a limit to spread large deposits over several runs. 0 means no limit.")
+    amount = ask_number("Limit per run in dollars", f"{cfg['max_per_run'] or 0:g}")
+    cfg["max_per_run"] = amount or None
+    save_config(cfg)
 
 
 def step_valuations():
@@ -223,8 +252,9 @@ def check():
 
 
 STEPS = {"broker": ("Choose a broker", step_broker), "keys": ("Alpaca paper keys", step_keys),
-         "robinhood": ("Robinhood holdings", step_robinhood), "weights": ("Target weights", step_weights),
-         "amount": ("Limit per run", step_amount), "valuations": ("Valuations (monthly)", step_valuations),
+         "robinhood": ("Robinhood holdings", step_robinhood),
+         "drip": ("Dividend reinvestment (DRIP)", step_drip), "weights": ("Target weights", step_weights),
+         "amount": ("Limit per run (optional)", step_amount), "valuations": ("Valuations (monthly)", step_valuations),
          "reviews": ("REIT reviews (quarterly)", step_reviews)}
 
 

@@ -1,7 +1,7 @@
 # Strategy
 
 ## Each run
-1. **Cash:** takes your cash, minus `cash_buffer`, up to `max_per_run`. It never borrows.
+1. **Cash:** takes all your cash, minus `cash_buffer`. It never borrows. Set `max_per_run` to limit each run and spread large deposits out; `null` means no limit.
 2. **Valuation lean:** compares each holding with its own history: P/E below normal, or yield above normal, counts as cheap. Targets shift toward cheaper holdings by at most `max_tilt` (20%) before rescaling. A holding 20 points cheaper than the average gets the full shift. Figures older than 45 days are ignored, and the lean needs at least two current figures. Set `max_tilt` to 0 to turn it off.
 3. **Buy what's light:** splits the money among holdings below target, most to the furthest below.
 
@@ -13,10 +13,17 @@ An index replaces its losers; a single stock doesn't. So:
 - A stock is bought only if you reviewed its latest quarterly report in the last 100 days and confirmed that cash flow per share is growing, it covers the dividend, and debt is under control.
 - If a stock isn't cleared, its share goes to the funds, not to the other REIT.
 
+## Dividends
+**DRIP on (default, `"drip": true`):** dividends compound even if nobody runs the bot. The cost is some steering: they buy more of the holding that paid them, even when it is heavy or expensive. New deposits correct for that. DRIP doesn't know about REIT reviews, so if PLD or EQIX fails one, turn off DRIP for that stock.
+
+**DRIP off (power users, `"drip": false`):** dividends arrive as cash and join new deposits, so every dollar follows the rules above, including the REIT reviews. Run the bot regularly, weekly for example, or the cash sits idle.
+
+The setting records your choice and is shown on each plan. It can't change the broker, so DRIP must be switched there too.
+
 ## Taxes (US)
 - The bot never sells, so it never realizes capital gains. Dividends are still taxable each year in a regular account.
-- Keep the broker's dividend reinvestment off. Dividends arrive as cash and go to what's light.
-- If you sell one of these holdings at a loss in any account, pause the bot: buying it within 30 days before or after can trigger the wash sale rule. The bot can't see your other accounts.
+- Reinvested dividends (DRIP) are taxed the same as dividends paid in cash.
+- If you sell one of these holdings at a loss in any account, pause the bot and turn off DRIP for it. Buying it within 30 days before or after, even through DRIP, can trigger the wash sale rule. The bot can't see your other accounts.
 
 ## Limits
 - With no selling, new deposits may be too small to correct drift in a large account.

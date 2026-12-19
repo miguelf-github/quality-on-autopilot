@@ -82,8 +82,9 @@ def validate(cfg):
         raise BotError("the REIT target gives each stock more than max_each")
     if not 0 <= cfg["max_tilt"] <= 0.5:
         raise BotError("max_tilt must be between 0 and 0.5")
-    if cfg["max_per_run"] <= 0 or cfg["cash_buffer"] < 0:
-        raise BotError("max_per_run must be positive and cash_buffer not negative")
+    cap = cfg["max_per_run"]
+    if (cap is not None and cap <= 0) or cfg["cash_buffer"] < 0:
+        raise BotError("max_per_run must be positive or null, and cash_buffer not negative")
 
 
 def review_problem(review, max_age_days, today):
@@ -168,8 +169,9 @@ def allocate(amount, holdings, targets):
 
 
 def investable(cash, cfg):
-    """Cash only: never borrows, keeps the buffer, obeys the cap."""
-    return max(0.0, min(cash - cfg["cash_buffer"], cfg["max_per_run"]))
+    """Cash only: never borrows, keeps the buffer, obeys the optional limit."""
+    spare = max(0.0, cash - cfg["cash_buffer"])
+    return spare if cfg["max_per_run"] is None else min(spare, cfg["max_per_run"])
 
 
 # ---------- Alpaca ----------
@@ -286,12 +288,17 @@ def run(cfg, api, execute, simulate=None, out=print):
 
     held = sum(holdings.values())
     out(f"\nHoldings ${held:,.2f}   Investing ${amount:,.2f}\n")
+    waiting = snap["cash"] - cfg["cash_buffer"] - amount
+    if simulate is None and waiting >= MIN_ORDER:
+        out(f"${waiting:,.2f} is waiting for later runs because of your ${cfg['max_per_run']:,.0f} limit\n")
     out("FUND    NOW%  TARGET%  TILTED%  VS NORMAL PRICE     BUY")
     for s in symbols:
         now = 100 * holdings.get(s, 0) / held if held else 0
         out(f"{s:<6}{now:6.1f}{100 * weights[s]:9.1f}{100 * tilted[s]:9.1f}"
             f"{f'{-100 * cheap[s]:+.0f}%' if s in cheap else '-':>17}{orders.get(s, 0):10,.2f}")
 
+    out("Dividends: DRIP on, each holding buys more of itself" if cfg.get("drip", True) else
+        "Dividends: DRIP off, they arrive as cash and are invested by this plan")
     for s, why in blocked.items():
         out(f"NOT BUYING {s}: {why}")
     unset = [s for s, w in cfg["targets"].items() if w is None]

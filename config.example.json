@@ -1,5 +1,6 @@
 {
   "live": false,
+  "drip": true,
   "targets": {
     "SPYM": 0.35,
     "QQQM": 0.15,
@@ -27,6 +28,6 @@
   },
   "valuation_max_age_days": 45,
   "max_tilt": 0.2,
-  "max_per_run": 500,
+  "max_per_run": null,
   "cash_buffer": 5
 }
