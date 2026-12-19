@@ -145,7 +145,7 @@ class Tests(unittest.TestCase):
             path = Path(d) / "robinhood_holdings.csv"
             path.write_text("symbol,quantity,average_cost\nCASH,105,\nSPYM,2,80\nNVDA,5,100\n")
             api = bot.Robinhood(path, prices, now)
-            self.assertEqual(api.snapshot(["SPYM", "AVUV"]), {"cash": 105, "holdings": {"SPYM": 20}})
+            self.assertEqual(api.snapshot(["SPYM", "AVUV"]), {"cash": 105, "holdings": {"SPYM": 20, "NVDA": 50}, "unpriced": []})
             go(api, execute=False)
             ticket = next(Path(d).glob("orders/robinhood_ticket_*.csv")).read_text().splitlines()
             self.assertEqual(ticket[0], "side,symbol,dollars")
@@ -159,6 +159,49 @@ class Tests(unittest.TestCase):
                 path.write_text(bad)
                 with self.assertRaises(bot.BotError):
                     api.snapshot(["SPYM"])
+
+    def test_ignored_holdings_are_reported(self):
+        def report(positions):
+            lines = []
+            bot.run(CFG, FakeApi(positions=positions), False, out=lambda x="": lines.append(str(x)))
+            return "\n".join(lines)
+        spym = {"symbol": "SPYM", "market_value": "100"}
+        self.assertNotIn("Ignoring", report([spym]))
+        self.assertIn("Ignoring $50.00 outside this plan, which NOW% leaves out: OLD $50.00",
+                      report([spym, {"symbol": "OLD", "market_value": "50"}]))
+
+    def test_unpriced_outside_holding_does_not_stop_the_run(self):
+        def prices(symbols):
+            if "OTCX" in symbols:
+                raise bot.BotError("no price")
+            return {s: 10.0 for s in symbols}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "h.csv"
+            path.write_text("symbol,quantity\nCASH,9\nSPYM,1\nOLD,2\nOTCX,3\n")
+            snap = bot.Robinhood(path, mock.Mock(prices=prices)).snapshot(["SPYM"])
+        self.assertEqual(snap, {"cash": 9, "holdings": {"SPYM": 10, "OLD": 20}, "unpriced": ["OTCX"]})
+        self.assertIn("OTCX (no price)", bot.ignored_line(snap["holdings"], {"SPYM"}, snap["unpriced"]))
+
+    def test_environment_variables_work_without_a_line_in_env(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.dict("os.environ", {"ALPACA_API_KEY": "real", "UNRELATED": "x"}):
+            path = Path(d) / ".env"
+            self.assertEqual(bot.load_env(path)["ALPACA_API_KEY"], "real")
+            path.write_text("ALPACA_API_KEY=file\nBROKER=alpaca\n")
+            env = bot.load_env(path)
+            self.assertEqual((env["ALPACA_API_KEY"], env["BROKER"]), ("real", "alpaca"))
+            self.assertNotIn("UNRELATED", env)
+
+    def test_example_has_no_valuations_to_copy(self):
+        example = json.loads((REPO / "config.example.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(example["valuations"].values()), {None})
+
+    def test_mixed_pe_sources_are_flagged(self):
+        for a, b, expected in (("FactSet", "factset ", False), ("FactSet", "Nasdaq", True), ("FactSet", "", True)):
+            lines = []
+            cfg = {**CFG, "valuations": {"SPYM": {**val(17, 19), "source": a}, "QQQM": {**val(17, 23), "source": b}}}
+            bot.run(cfg, FakeApi(), False, out=lambda x="": lines.append(str(x)))
+            self.assertEqual("CHECK VALUATIONS" in "\n".join(lines), expected)
 
     def test_example_config_is_valid(self):
         bot.validate(json.loads((bot.ROOT / "config.example.json").read_text(encoding="utf-8")))
@@ -195,7 +238,7 @@ class Tests(unittest.TestCase):
                 wizard.step_valuations()
             v = bot.load_config()["valuations"]
             self.assertEqual((v["SCHD"]["yield"], v["SCHD"]["normal_yield"]), (3.02, 3.28))
-            self.assertEqual(v["SPYM"]["pe"], 16.6)
+            self.assertIsNone(v["SPYM"])
 
     def test_drip_defaults_on_and_can_be_turned_off(self):
         example = json.loads((REPO / "config.example.json").read_text(encoding="utf-8"))

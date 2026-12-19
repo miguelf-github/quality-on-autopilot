@@ -21,7 +21,7 @@ Have the user run `uv run setup_wizard.py` in their own terminal: it asks for ke
 ## Rules
 - Never place, change or suggest an order that isn't on the plan. Never sell. Never set `"live": true` or pass `--live`.
 - If a run stops partway, check open and filled orders before running again.
-- Valuations: show the figures, source and date, and let the user confirm before saving them.
+- Valuations: take every P/E from one source and one kind. If a figure looks odd, such as the Nasdaq 100 priced like the S&P 500, check a second source and say so. Show the figures, source and date, and let the user confirm before saving them.
 - If a REIT fails its review, remind the user to turn off DRIP for that stock, if it is on.
 - REIT reviews are the user's decision. You may gather the facts from company filings; never answer the three questions for them.
 - Change weights or holdings only when the user asks. Don't suggest adding what was left out on purpose; if the user asks about it, give the recorded reason and the tradeoff honestly.

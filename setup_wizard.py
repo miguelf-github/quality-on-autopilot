@@ -167,6 +167,9 @@ def step_amount():
 def step_valuations():
     cfg = bot.load_config()
     print("  For each holding, compare today's figure with its own 5- or 10-year average.")
+    print("  Take every P/E from ONE source, all the same kind (such as forward 12-month). Sources can")
+    print("  differ by 20% on the same day, which makes a fund look cheap when it isn't.")
+    source = ""
     print("  Use pe for broad funds, yield for dividend funds and REITs. Enter skips a holding.")
     reits = list(cfg["reits"]["stocks"])
     for s in [*cfg["targets"], *reits]:
@@ -182,8 +185,9 @@ def step_valuations():
         if not current or not normal:
             print("  Skipped: both numbers are needed.")
             continue
+        source = ask("Source", source)
         cfg["valuations"][s] = {kind: current, f"normal_{kind}": normal,
-                                "as_of": today().isoformat(), "source": ask("Source (optional)")}
+                                "as_of": today().isoformat(), "source": source}
         save_config(cfg)
 
 
@@ -241,9 +245,11 @@ def check():
             line(True, "Robinhood holdings file is readable and fresh")
     except (bot.BotError, ValueError, KeyError) as e:
         line(False, str(e), "uv run setup_wizard.py --step keys (or --step robinhood)")
-    _, skipped = bot.cheapness(cfg["valuations"], [*funds, *stocks], cfg["valuation_max_age_days"], today())
+    cheap, skipped = bot.cheapness(cfg["valuations"], [*funds, *stocks], cfg["valuation_max_age_days"], today())
     for s, why in skipped.items():
         print(f"  [note] {s}: {why}, so no valuation lean")
+    if bot.mixed_sources(cfg["valuations"], cheap):
+        print("  [note] P/E figures come from different sources, so the lean may be misleading")
     for s in stocks:
         if why := bot.review_problem(cfg["reits"]["stocks"][s], cfg["reits"]["review_max_age_days"], today()):
             print(f"  [note] {s} won't be bought: {why}")

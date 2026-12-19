@@ -27,5 +27,5 @@ The setting records your choice and is shown on each plan. It can't change the b
 
 ## Limits
 - With no selling, new deposits may be too small to correct drift in a large account.
-- Percentages cover only the holdings in `config.json`. Everything else in the account is ignored.
-- A fund's listed P/E differs between websites. Use the same source and the same kind (forward or trailing) for both numbers.
+- Percentages cover only the holdings in `config.json`. Everything else in the account is ignored, including a stock that failed its review. Each run says how much that is.
+- A fund's P/E differs a lot between sources. In late November 2026 the Nasdaq 100's forward P/E was listed anywhere from 16.75 to 19.97. Use one source and one kind (forward or trailing) for **every** fund, not just for both numbers of one fund. The bot warns you if the P/E sources don't match. The example config has no valuations, so the lean stays off until you enter your own.
