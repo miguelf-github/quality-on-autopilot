@@ -35,11 +35,11 @@ def review(when=TODAY, **changes):
 def with_reits(pld, eqix, **changes):
     targets = {"SPYM": .3, "QQQM": .2, "SCHD": .2, "AVUV": .2, "ENFR": None}
     return {**CFG, "targets": targets, "reits": {
-        "target": .1, "max_each": .05, "review_max_age_days": 100,
+        "target": .1, "max_each": .05, "review_max_age_days": 130,
         "stocks": {"PLD": pld, "EQIX": eqix}}, **changes}
 
 
-CFG = {"reits": {"target": None, "max_each": .05, "review_max_age_days": 100,
+CFG = {"reits": {"target": None, "max_each": .05, "review_max_age_days": 130,
                  "stocks": {"PLD": None, "EQIX": None}},
        "valuation_max_age_days": 45, "valuations": {"SPYM": val(19, 19), "QQQM": val(14, 24)},
        "live": False, "max_tilt": 0.2, "max_per_run": 500, "cash_buffer": 5,
@@ -304,6 +304,25 @@ class Tests(unittest.TestCase):
             go(FakeApi(), cfg={**CFG, "targets": {"SPYM": .5, "AVUV": .4}})
         with self.assertRaises(bot.BotError):
             bot.cheapness({"SPYM": val(10, 20, "2026-03-11")}, ["SPYM"], 45, date(2026, 3, 10))
+
+    def test_review_window_spans_the_year_end_report(self):
+        example = json.loads((REPO / "config.example.json").read_text(encoding="utf-8"))
+        self.assertEqual(example["reits"]["review_max_age_days"], 130)
+        q3 = review("2026-11-01")
+        self.assertIsNone(bot.review_problem(q3, 130, date(2027, 3, 5)))  # 10-K filed late Feb
+        self.assertEqual(bot.review_problem(q3, 130, date(2027, 3, 12)), "review is 131 days old")
+
+    def test_check_notes_an_old_review_window(self):
+        example = json.loads((REPO / "config.example.json").read_text(encoding="utf-8"))
+        for days, noted in ((100, True), (130, False)):
+            cfg = {**example, "reits": {**example["reits"], "review_max_age_days": days}}
+            with mock.patch.object(bot, "load_config", return_value=cfg), \
+                    mock.patch.object(bot, "load_env", return_value={}), \
+                    mock.patch.object(bot, "connect", side_effect=bot.BotError("no keys")), \
+                    mock.patch("builtins.print") as printed:
+                wizard.check()
+            text = "\n".join(str(c.args[0]) for c in printed.call_args_list if c.args)
+            self.assertEqual("reviews expire after 100 days" in text, noted)
 
 
 if __name__ == "__main__":

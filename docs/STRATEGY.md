@@ -10,7 +10,7 @@ Holdings are never compared with each other's P/E, because small value nearly al
 ## REITs (single stocks)
 An index replaces its losers; a single stock doesn't. So:
 - The group shares one target, split equally. Neither stock's target can pass `max_each` (5%).
-- A stock is bought only if you reviewed its latest quarterly report in the last 100 days and confirmed that cash flow per share is growing, it covers the dividend, and debt is under control.
+- A stock is bought only if you reviewed its latest quarterly report in the last 130 days (`review_max_age_days`) and confirmed that cash flow per share is growing, it covers the dividend, and debt is under control. The longest gap between reports runs from the third-quarter report (late October or early November) to the year-end report (late February), about 115 to 125 days, so 130 leaves time to review the new one without blocking both REITs each winter.
 - If a stock isn't cleared, its share goes to the funds, not to the other REIT.
 
 ## Dividends
