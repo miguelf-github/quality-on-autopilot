@@ -19,6 +19,7 @@ import json
 import bot
 
 ROOT = Path(__file__).resolve().parent
+REVIEW_DAYS = 130  # the default in config.example.json
 QUESTIONS = {
     "cash_flow_growing": "Is cash flow per share (FFO or AFFO) growing?",
     "dividend_covered": "Does that cash flow comfortably cover the dividend?",
@@ -253,6 +254,9 @@ def check():
     for s in stocks:
         if why := bot.review_problem(cfg["reits"]["stocks"][s], cfg["reits"]["review_max_age_days"], today()):
             print(f"  [note] {s} won't be bought: {why}")
+    if cfg["reits"]["review_max_age_days"] < REVIEW_DAYS:
+        print(f"  [note] reviews expire after {cfg['reits']['review_max_age_days']} days. The year-end report can come more\n"
+              f"         than that after the third-quarter one; {REVIEW_DAYS} is the new default (review_max_age_days)")
     print(f"\n  {'Ready.' if not problems else f'{problems} to fix.'}")
     return problems
 
